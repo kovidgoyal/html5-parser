@@ -7,6 +7,7 @@ import errno
 import glob
 import io
 import os
+import platform
 import re
 import shlex
 import shutil
@@ -370,7 +371,7 @@ def query_process(cmd, is64bit):
 
 @lru_cache()
 def query_vcvarsall(is64bit=True):
-    plat = "amd64" if is64bit else "amd64_x86"
+    plat = "arm64" if platform.machine().lower() == "arm64" else "amd64" if is64bit else "amd64_x86"
     vcvarsall = find_vcvarsall()
     env = query_process(f'"{vcvarsall}" {plat} & set', is64bit)
     pat = re.compile(r"vs(\d+)comntools", re.I)
