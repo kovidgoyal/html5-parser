@@ -1565,13 +1565,9 @@ static void merge_attributes(GumboToken* token, GumboNode* node) {
   // with another token, so we need to free its memory.  The attributes that are
   // transferred need to be nulled-out in the vector above so that they aren't
   // double-deleted.
+  // gumbo_token_destroy() resets the attribute vector, which also satisfies
+  // the ownership assertion in the main loop.
   gumbo_token_destroy(token);
-
-#ifndef NDEBUG
-  // Mark this sentinel so the assertion in the main loop knows it's been
-  // destroyed.
-  token->v.start_tag.attributes = kGumboEmptyVector;
-#endif
 }
 
 const char* gumbo_normalize_svg_tagname(
@@ -1984,14 +1980,9 @@ static void ignore_token(GumboParser* parser) {
   // element, but if no element is emitted (as happens in non-verbatim-mode
   // when a token is ignored), we need to free it here to prevent a memory
   // leak.
+  // gumbo_token_destroy() resets the token's pointers, so a token that is
+  // ignored here and later reprocessed is not freed twice.
   gumbo_token_destroy(token);
-#ifndef NDEBUG
-  if (token->type == GUMBO_TOKEN_START_TAG) {
-    // Mark this sentinel so the assertion in the main loop knows it's been
-    // destroyed.
-    token->v.start_tag.attributes = kGumboEmptyVector;
-  }
-#endif
 }
 
 // http://www.whatwg.org/specs/web-apps/current-work/complete/the-end.html

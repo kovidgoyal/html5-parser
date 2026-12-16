@@ -3099,11 +3099,18 @@ bool gumbo_lex(GumboParser* parser, GumboToken* output) {
 void gumbo_token_destroy(GumboToken* token) {
   if (!token) return;
 
+  // Every pointer is reset after being freed so that destroying the same token
+  // twice (which can happen when an ignored token is subsequently reprocessed,
+  // for example via the XHTML injected end tag) is a harmless no-op rather
+  // than a double free / use after free.
   switch (token->type) {
     case GUMBO_TOKEN_DOCTYPE:
       gumbo_free((void*) token->v.doc_type.name);
       gumbo_free((void*) token->v.doc_type.public_identifier);
       gumbo_free((void*) token->v.doc_type.system_identifier);
+      token->v.doc_type.name = NULL;
+      token->v.doc_type.public_identifier = NULL;
+      token->v.doc_type.system_identifier = NULL;
       return;
     case GUMBO_TOKEN_START_TAG:
       for (unsigned int i = 0; i < token->v.start_tag.attributes.length; ++i) {
@@ -3114,13 +3121,17 @@ void gumbo_token_destroy(GumboToken* token) {
         }
       }
       gumbo_free((void*) token->v.start_tag.attributes.data);
+      token->v.start_tag.attributes = kGumboEmptyVector;
       return;
     case GUMBO_TOKEN_COMMENT:
       gumbo_free((void*) token->v.text);
+      token->v.text = NULL;
       return;
     case GUMBO_TOKEN_PROCESSING_INSTRUCTION:
       gumbo_free((void*) token->v.processing_instruction.target);
       gumbo_free((void*) token->v.processing_instruction.data);
+      token->v.processing_instruction.target = NULL;
+      token->v.processing_instruction.data = NULL;
       return;
     default:
       return;
